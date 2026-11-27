@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -692,11 +692,59 @@
         .audio-status {
             font-size: 0.85rem;
             color: #667085;
+            min-width: 0;
+            line-height: 1.45;
         }
 
         .voice-select {
             min-width: 170px;
             max-width: 220px;
+        }
+
+        .mobile-recorder-wrap {
+            width: 100%;
+            display: none;
+        }
+
+        .mobile-recorder-trigger {
+            width: 100%;
+            min-height: 48px;
+            border-radius: 8px;
+            border: 2px solid var(--danger);
+            background: #fff;
+            color: var(--danger);
+            padding: 0.45rem 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mobile-recorder-input::file-selector-button {
+            border: 0;
+            background: var(--danger);
+            color: #fff;
+            padding: 0.7rem 1rem;
+            border-radius: 6px;
+            font-weight: 700;
+            margin-right: 0.85rem;
+            cursor: pointer;
+        }
+
+        .mobile-recorder-input::-webkit-file-upload-button {
+            border: 0;
+            background: var(--danger);
+            color: #fff;
+            padding: 0.7rem 1rem;
+            border-radius: 6px;
+            font-weight: 700;
+            margin-right: 0.85rem;
+            cursor: pointer;
+        }
+
+        .question-actions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
         }
 
         .answer-toolbar {
@@ -716,15 +764,119 @@
             background: #f8fafc;
         }
 
+        .utility-nav-wrap {
+            margin: -0.5rem 0 1.5rem;
+        }
+
+        .utility-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.9rem 1rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(11, 13, 148, 0.10);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .utility-nav-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #667085;
+            margin-right: 0.25rem;
+        }
+
+        .utility-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+            border-radius: 999px;
+            padding: 0.7rem 1rem;
+            text-decoration: none;
+            border: 1px solid rgba(11, 13, 148, 0.14);
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+
+        .utility-nav-btn:hover {
+            color: var(--primary-dark);
+            border-color: rgba(11, 13, 148, 0.28);
+            background: #f8fbff;
+            transform: translateY(-1px);
+        }
         @media (max-width: 768px) {
             .header-title { font-size: 1.75rem; }
-            .tab-content { padding: 1.5rem; }
+            .tab-content { padding: 1rem; }
+            .main-card { padding: 1.15rem; }
             .category-card { margin-bottom: 1rem; }
             .prompt-theme { grid-template-columns: 1fr; }
+            .question-actions-grid {
+                grid-template-columns: 1fr;
+            }
+            .answer-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .audio-controls {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .voice-select,
+            #speakAnswerBtn,
+            #stopAudioBtn {
+                width: 100%;
+                max-width: none;
+            }
+            .audio-status {
+                width: 100%;
+                text-align: left;
+            }
+            .form-control,
+            .form-select,
+            .btn {
+                min-height: 48px;
+            }
+            #question {
+                min-height: 140px;
+            }
+            .utility-nav {
+                padding: 0.85rem;
+            }
+            .utility-nav-label {
+                width: 100%;
+                margin-right: 0;
+            }
+            .utility-nav-btn {
+                flex: 1 1 100%;
+            }
+            .mobile-recorder-wrap {
+                display: block;
+            }
+            #recordBtn {
+                display: none !important;
+            }
+        }
+
+        @media (pointer: coarse) {
+            .mobile-recorder-wrap {
+                display: block;
+            }
+            #recordBtn {
+                display: none !important;
+            }
         }
     </style>
 </head>
 <body>
+
     <!-- Navbar -->
     <nav class="navbar navbar-dark navbar-custom sticky-top">
         <div class="container-fluid px-4">
@@ -771,6 +923,11 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link" id="departments-tab" data-bs-toggle="tab" data-bs-target="#departments-content" type="button" role="tab">
+                    <i class="bi bi-question-circle"></i> Departments
+                </button>
+            </li>
+             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="help-tab" data-bs-toggle="tab" data-bs-target="#help-content" type="button" role="tab">
                     <i class="bi bi-question-circle"></i> Help
                 </button>
@@ -806,13 +963,20 @@
 
                             <div id="statusMessage" class="status-message" style="display:none;"></div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                            <div class="question-actions-grid">
                                 <button id="askBtn" class="btn btn-primary">
                                     <i class="bi bi-send-check"></i> Submit
                                 </button>
                                 <button id="recordBtn" class="btn btn-danger">
                                     <i class="bi bi-mic-fill"></i> Record Voice
                                 </button>
+                            </div>
+
+                            <div id="mobileRecorderWrap" class="mobile-recorder-wrap mt-2">
+                                <div class="mobile-recorder-trigger mb-2">
+                                    <i class="bi bi-mic-fill"></i> Open Phone Recorder
+                                </div>
+                                <input type="file" id="voiceCapture" class="mobile-recorder-input w-100" accept="audio/*" capture="microphone">
                             </div>
 
                             <button id="uploadBtn" class="btn btn-secondary w-100">
@@ -860,7 +1024,7 @@
                             <select id="premiumVoiceSelect" class="form-select form-select-sm voice-select" aria-label="Premium AI voice">
                                 {% for voice in premium_tts_voices %}
                                 <option value="{{ voice }}" {% if voice == default_tts_voice %}selected{% endif %}>
-                                    {{ voice|capitalize }}{% if voice == 'marin' or voice == 'cedar' %} (Recommended){% endif %}
+                                    {{ voice|capitalize }}{% if voice == 'alloy' or voice == 'nova' or voice == 'shimmer' %} (Recommended){% endif %}
                                 </option>
                                 {% endfor %}
                             </select>
@@ -950,48 +1114,48 @@
                         <div class="main-card category-card" style="border-top: 4px solid var(--constitutional); background: linear-gradient(135deg, rgba(25,118,210,0.05) 0%, rgba(25,118,210,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--constitutional);"><i class="bi bi-journal-text"></i></div>
                             <h3 class="section-title" style="color: var(--constitutional);">Constitutional Law</h3>
-                            <p style="color: #555; line-height: 1.6;">🏛️ Constitution, Bill of Rights, Fundamental Freedoms</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(25,118,210,0.1); font-size: 0.85rem; color: var(--constitutional); font-weight: 600;">→ 4 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">ðŸ›ï¸ Constitution, Bill of Rights, Fundamental Freedoms</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(25,118,210,0.1); font-size: 0.85rem; color: var(--constitutional); font-weight: 600;">â†’ 4 Legal Documents</div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="main-card category-card" style="border-top: 4px solid var(--criminal); background: linear-gradient(135deg, rgba(211,47,47,0.05) 0%, rgba(211,47,47,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--criminal);"><i class="bi bi-exclamation-triangle-fill"></i></div>
                             <h3 class="section-title" style="color: var(--criminal);">Criminal Law</h3>
-                            <p style="color: #555; line-height: 1.6;">⚖️ Criminal Procedure, Sexual Offences, Domestic Violence</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(211,47,47,0.1); font-size: 0.85rem; color: var(--criminal); font-weight: 600;">→ 6 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">âš–ï¸ Criminal Procedure, Sexual Offences, Domestic Violence</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(211,47,47,0.1); font-size: 0.85rem; color: var(--criminal); font-weight: 600;">â†’ 6 Legal Documents</div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="main-card category-card" style="border-top: 4px solid var(--military); background: linear-gradient(135deg, rgba(245,124,0,0.05) 0%, rgba(245,124,0,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--military);"><i class="bi bi-shield-fill"></i></div>
                             <h3 class="section-title" style="color: var(--military);">Military & Defence</h3>
-                            <p style="color: #555; line-height: 1.6;">🛡️ Defence Act, Military Discipline, Security Services</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(245,124,0,0.1); font-size: 0.85rem; color: var(--military); font-weight: 600;">→ 4 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">ðŸ›¡ï¸ Defence Act, Military Discipline, Security Services</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(245,124,0,0.1); font-size: 0.85rem; color: var(--military); font-weight: 600;">â†’ 4 Legal Documents</div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="main-card category-card" style="border-top: 4px solid var(--labour); background: linear-gradient(135deg, rgba(56,142,60,0.05) 0%, rgba(56,142,60,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--labour);"><i class="bi bi-briefcase-fill"></i></div>
                             <h3 class="section-title" style="color: var(--labour);">Labour Law</h3>
-                            <p style="color: #555; line-height: 1.6;">👥 Labour Relations, Employment Equity, Working Conditions</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(56,142,60,0.1); font-size: 0.85rem; color: var(--labour); font-weight: 600;">→ 5 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">ðŸ‘¥ Labour Relations, Employment Equity, Working Conditions</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(56,142,60,0.1); font-size: 0.85rem; color: var(--labour); font-weight: 600;">â†’ 5 Legal Documents</div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="main-card category-card" style="border-top: 4px solid var(--financial); background: linear-gradient(135deg, rgba(123,31,162,0.05) 0%, rgba(123,31,162,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--financial);"><i class="bi bi-cash-coin"></i></div>
                             <h3 class="section-title" style="color: var(--financial);">Financial Law</h3>
-                            <p style="color: #555; line-height: 1.6;">💰 Companies Act, Consumer Protection, National Credit Act</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(123,31,162,0.1); font-size: 0.85rem; color: var(--financial); font-weight: 600;">→ 4 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">ðŸ’° Companies Act, Consumer Protection, National Credit Act</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(123,31,162,0.1); font-size: 0.85rem; color: var(--financial); font-weight: 600;">â†’ 4 Legal Documents</div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="main-card category-card" style="border-top: 4px solid var(--cyber); background: linear-gradient(135deg, rgba(0,131,143,0.05) 0%, rgba(0,131,143,0.02) 100%);">
                             <div style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--cyber);"><i class="bi bi-shield-lock"></i></div>
                             <h3 class="section-title" style="color: var(--cyber);">Cyber & Privacy</h3>
-                            <p style="color: #555; line-height: 1.6;">🔒 Cybercrimes Act, POPI Act, Electronic Communications</p>
-                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(0,131,143,0.1); font-size: 0.85rem; color: var(--cyber); font-weight: 600;">→ 5 Legal Documents</div>
+                            <p style="color: #555; line-height: 1.6;">ðŸ”’ Cybercrimes Act, POPI Act, Electronic Communications</p>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(0,131,143,0.1); font-size: 0.85rem; color: var(--cyber); font-weight: 600;">â†’ 5 Legal Documents</div>
                         </div>
                     </div>
                 </div>
@@ -1001,7 +1165,7 @@
             <div class="tab-pane fade" id="resources-content" role="tabpanel">
                 <div class="main-card">
                     <h2 class="section-title"><i class="bi bi-library"></i> Available Resources</h2>
-                    <p style="color: #666; margin-bottom: 2rem; font-size: 1.05rem;">📚 Open legal PDFs inside the app or jump to the official source links.</p>
+                    <p style="color: #666; margin-bottom: 2rem; font-size: 1.05rem;">ðŸ“š Open legal PDFs inside the app or jump to the official source links.</p>
                     <div id="resourcesCatalog" class="row g-4"></div>
 
                     <h3 class="section-title" style="margin-top:2rem;"><i class="bi bi-diagram-3"></i> Military & SAPS Operational Repositories</h3>
@@ -1039,6 +1203,39 @@
 
                     <div id="caseSearchMessage" class="status-message info" style="display:none;"></div>
                     <div id="caseResults"></div>
+                </div>
+            </div>
+
+            <!-- Departments Tab -->
+            <div class="tab-pane fade" id="departments-content" role="tabpanel">
+                <div class="main-card">
+                    <h2 class="section-title"><i class="bi bi-building"></i> Legal & Justice Departments</h2>
+                    <p style="color:#667085; margin-bottom:1rem;">
+                        Open key South African justice and security departments directly through the in-app external viewer.
+                    </p>
+                    <div class="operational-grid">
+                        <div class="operational-card">
+                            <div style="font-weight:700; color:var(--dark); margin-bottom:0.45rem;">Department of Justice and Constitutional Development</div>
+                            <div style="color:#475467; margin-bottom:0.8rem;">Access policy updates, court services, and justice resources.</div>
+                            <a class="inline-link" href="https://www.justice.gov.za" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-box-arrow-up-right"></i> Open Department
+                            </a>
+                        </div>
+                        <div class="operational-card">
+                            <div style="font-weight:700; color:var(--dark); margin-bottom:0.45rem;">South African Police Service (SAPS)</div>
+                            <div style="color:#475467; margin-bottom:0.8rem;">View SAPS services, crime reporting channels, and public safety information.</div>
+                            <a class="inline-link" href="https://www.saps.gov.za" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-box-arrow-up-right"></i> Open SAPS
+                            </a>
+                        </div>
+                        <div class="operational-card">
+                            <div style="font-weight:700; color:var(--dark); margin-bottom:0.45rem;">Department of Defence</div>
+                            <div style="color:#475467; margin-bottom:0.8rem;">Review SANDF and defence policy information from the official portal.</div>
+                            <a class="inline-link" href="https://www.dod.mil.za" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-box-arrow-up-right"></i> Open Defence
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1092,7 +1289,25 @@
         </div>
     </div>
 
-    <div class="modal fade" id="pdfViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="container-fluid px-4 utility-nav-wrap">
+        <div class="utility-nav" aria-label="Quick navigation">
+            <span class="utility-nav-label">Quick navigation</span>
+            <button class="utility-nav-btn" type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='/' ; }">
+                <i class="bi bi-arrow-left-circle"></i>
+                <span>Go Back</span>
+            </button>
+            <a class="utility-nav-btn" href="/">
+                <i class="bi bi-house-door"></i>
+                <span>Home</span>
+            </a>
+            <a class="utility-nav-btn" href="/law">
+                <i class="bi bi-journal-text"></i>
+                <span>Assistant</span>
+            </a>
+        </div>
+    </div>
+    
+<div class="modal fade" id="pdfViewerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
@@ -1138,6 +1353,8 @@
             recordBtn: document.getElementById('recordBtn'),
             uploadBtn: document.getElementById('uploadBtn'),
             voiceUpload: document.getElementById('voiceUpload'),
+            voiceCapture: document.getElementById('voiceCapture'),
+            mobileRecorderWrap: document.getElementById('mobileRecorderWrap'),
             questionInput: document.getElementById('question'),
             askBtn: document.getElementById('askBtn'),
             premiumVoiceSelect: document.getElementById('premiumVoiceSelect'),
@@ -1185,6 +1402,8 @@
         const state = {
             mediaRecorder: null,
             audioChunks: [],
+            recordingMimeType: '',
+            useCaptureFallback: false,
             isProcessing: false,
             selectedCategory: 'all',
             voices: [],
@@ -1219,12 +1438,15 @@
             if (elements.pdfViewerModal && window.bootstrap) {
                 state.pdfModal = new bootstrap.Modal(elements.pdfViewerModal);
             }
+            activateTabFromUrl();
+            window.addEventListener('hashchange', activateTabFromUrl);
         }
 
         function setupEventListeners() {
             elements.recordBtn?.addEventListener('click', toggleRecording);
             elements.uploadBtn?.addEventListener('click', () => elements.voiceUpload.click());
             elements.voiceUpload?.addEventListener('change', handleFileUpload);
+            elements.voiceCapture?.addEventListener('change', handleCaptureUpload);
             elements.askBtn?.addEventListener('click', askQuestion);
             elements.speakAnswerBtn?.addEventListener('click', speakAnswer);
             elements.stopAudioBtn?.addEventListener('click', stopSpeech);
@@ -1256,11 +1478,79 @@
             document.addEventListener('click', handleInteractiveLinks);
         }
 
-        function checkBrowserSupport() {
-            if (!navigator.mediaDevices || !window.MediaRecorder) {
-                elements.recordBtn.disabled = true;
-                showStatus("Voice recording not supported", "danger");
+        function isMobileRecordingDevice() {
+            const hasCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            const hasTouch = navigator.maxTouchPoints > 0;
+            const mobileAgent = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            return Boolean(hasCoarsePointer || hasTouch || mobileAgent);
+        }
+
+        function updateRecordingControls() {
+            const mobilePreferred = isMobileRecordingDevice();
+            const supportedType = getPreferredRecordingMimeType();
+            const canUseDirectRecorder = Boolean(
+                navigator.mediaDevices &&
+                window.MediaRecorder &&
+                supportedType &&
+                !mobilePreferred
+            );
+
+            state.useCaptureFallback = !canUseDirectRecorder;
+
+            if (state.useCaptureFallback) {
+                if (elements.recordBtn) {
+                    elements.recordBtn.style.display = 'none';
+                }
+                if (elements.mobileRecorderWrap) {
+                    elements.mobileRecorderWrap.style.display = 'block';
+                }
+                if (elements.voiceCapture) {
+                    elements.voiceCapture.setAttribute('capture', 'environment');
+                }
+                state.useCaptureFallback = true;
+                showStatus(
+                    mobilePreferred
+                        ? 'Tap the recorder input to open your phone recorder.'
+                        : 'This browser cannot create a compatible recording format. Use the recorder input fallback.',
+                    'info'
+                );
+            } else {
+                if (elements.recordBtn) {
+                    elements.recordBtn.style.display = 'inline-flex';
+                    elements.recordBtn.innerHTML = '<i class="bi bi-mic-fill"></i> Record Voice';
+                }
+                if (elements.mobileRecorderWrap) {
+                    elements.mobileRecorderWrap.style.display = 'none';
+                }
+                state.useCaptureFallback = false;
             }
+        }
+
+        function checkBrowserSupport() {
+            updateRecordingControls();
+        }
+
+        function getPreferredRecordingMimeType() {
+            if (!window.MediaRecorder || typeof window.MediaRecorder.isTypeSupported !== 'function') {
+                return '';
+            }
+
+            const preferredTypes = [
+                'audio/webm;codecs=opus',
+                'audio/webm',
+                'audio/mp4',
+                'audio/aac',
+                'audio/ogg;codecs=opus',
+                'audio/ogg'
+            ];
+
+            for (const mimeType of preferredTypes) {
+                if (window.MediaRecorder.isTypeSupported(mimeType)) {
+                    return mimeType;
+                }
+            }
+
+            return '';
         }
 
         function initSpeechSynthesis() {
@@ -1322,6 +1612,9 @@
             if (elements.recordBtn.classList.contains('btn-recording')) {
                 await stopRecording();
             } else {
+                if (state.useCaptureFallback) {
+                    return;
+                }
                 await startRecording();
             }
         }
@@ -1329,7 +1622,9 @@
         async function startRecording() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                state.mediaRecorder = new MediaRecorder(stream);
+                state.recordingMimeType = getPreferredRecordingMimeType();
+                const recorderOptions = state.recordingMimeType ? { mimeType: state.recordingMimeType } : undefined;
+                state.mediaRecorder = recorderOptions ? new MediaRecorder(stream, recorderOptions) : new MediaRecorder(stream);
                 state.audioChunks = [];
 
                 state.mediaRecorder.ondataavailable = e => {
@@ -1337,17 +1632,37 @@
                 };
 
                 state.mediaRecorder.onstop = async () => {
-                    const audioBlob = new Blob(state.audioChunks, { type: 'audio/webm' });
+                    const blobType = state.recordingMimeType || state.audioChunks[0]?.type || 'audio/webm';
+                    const audioBlob = new Blob(state.audioChunks, { type: blobType });
                     await processAudio(audioBlob);
                     stream.getTracks().forEach(track => track.stop());
                 };
 
-                state.mediaRecorder.start(100);
+                state.mediaRecorder.start();
                 elements.recordBtn.classList.add('btn-recording');
                 elements.recordBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
-                showStatus("Recording...", "info");
+                showStatus(state.recordingMimeType ? `Recording... (${state.recordingMimeType})` : "Recording...", "info");
             } catch (err) {
-                showStatus("Microphone access denied", "danger");
+                const message = err?.name === 'NotAllowedError'
+                    ? 'Microphone access denied. Allow microphone permission and try again.'
+                    : 'Recording failed on this browser. Use Upload Audio instead.';
+                showStatus(message, "danger");
+                elements.recordBtn.disabled = true;
+                elements.recordBtn.innerHTML = '<i class="bi bi-cloud-upload"></i> Upload Audio';
+            }
+        }
+
+        async function handleCaptureUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            try {
+                showLoading("Processing phone recording...");
+                await processAudio(file);
+            } finally {
+                e.target.value = '';
             }
         }
 
@@ -1374,11 +1689,22 @@
             try {
                 showLoading("Processing audio...");
                 const response = await fetch('/ask', { method: 'POST', body: formData });
-                if (!response.ok) throw new Error('Failed');
+                if (!response.ok) {
+                    let message = 'Failed to process audio.';
+                    try {
+                        const payload = await response.json();
+                        if (payload.error) {
+                            message = payload.error;
+                        }
+                    } catch (parseError) {
+                        // Keep the default message when the server body is not JSON.
+                    }
+                    throw new Error(message);
+                }
                 const data = await response.json();
                 displayAnswer(data);
             } catch (err) {
-                showStatus("Error processing audio", "danger");
+                showStatus(err?.message || "Error processing audio", "danger");
             } finally {
                 state.isProcessing = false;
             }
@@ -1569,7 +1895,7 @@
                                 </div>
                                 <div class="resource-actions">
                                     ${resource.document_url ? `<button class="resource-chip" type="button" data-document-url="${escapeAttribute(resource.document_url)}" data-document-title="${escapeAttribute(resource.name)}"><i class="bi bi-book"></i> Read in app</button>` : ''}
-                                    ${resource.source_url ? `<a class="inline-link" href="${escapeAttribute(resource.source_url)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-link-45deg"></i> Source</a>` : ''}
+                                    ${resource.source_url ? `<a class="inline-link" href="${escapeAttribute(resource.source_url)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-link-45deg"></i> View Source</a>` : ''}
                                 </div>
                             </div>
                         `).join('')}
@@ -1587,7 +1913,7 @@
                     <div style="font-size:0.85rem; color:#98a2b3; margin-bottom:0.55rem;">${escapeHtml(resource.category || '')}</div>
                     <div style="color:#475467; margin-bottom:0.8rem;">${escapeHtml(resource.description || '')}</div>
                     <a class="inline-link" href="${escapeAttribute(resource.url || '#')}" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-box-arrow-up-right"></i> Open Repository
+                        <i class="bi bi-box-arrow-up-right"></i> Open inside app viewer
                     </a>
                 </div>
             `).join('');
@@ -1658,7 +1984,7 @@
                     <div class="case-result-meta">${escapeHtml(result.source || '')} &bull; ${escapeHtml(result.coverage || '')}</div>
                     <div style="color:#475467; margin-bottom:0.8rem;">${escapeHtml(result.description || '')}</div>
                     <a class="inline-link" href="${escapeAttribute(result.url || '#')}" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-box-arrow-up-right"></i> Open public archive search
+                        <i class="bi bi-box-arrow-up-right"></i> Open inside app viewer
                     </a>
                 </div>
             `).join('');
@@ -1670,6 +1996,10 @@
             elements.caseSearchMessage.textContent = message;
             elements.caseSearchMessage.className = `status-message ${type}`;
             elements.caseSearchMessage.style.display = 'block';
+        }
+
+        function buildExternalViewerUrl(url, title) {
+            return '/external-viewer?url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(title || 'External resource');
         }
 
         function enforceExternalLinkBehavior() {
@@ -1686,19 +2016,37 @@
                 }
 
                 event.preventDefault();
-                const popup = window.open(href, '_blank', 'noopener,noreferrer');
-                if (!popup) {
-                    showStatus('Please allow pop-ups so links can open in a new tab while the app stays open.', 'info');
-                    return;
-                }
-
-                persistResourceClickRecord({
-                    label: (anchor.textContent || '').trim() || 'External link',
+                const label = (anchor.textContent || '').trim() || anchor.getAttribute('aria-label') || 'External resource';
+                await persistResourceClickRecord({
+                    label,
                     url: href
                 });
+                window.location.href = buildExternalViewerUrl(href, label);
             });
         }
 
+        function activateTabFromUrl() {
+            if (!window.bootstrap || !window.bootstrap.Tab) {
+                return;
+            }
+
+            const hash = (window.location.hash || '').trim();
+            if (!hash) {
+                return;
+            }
+
+            const contentId = hash.startsWith('#') ? hash.slice(1) : hash;
+            const tabId = contentId.endsWith('-content')
+                ? `${contentId.replace('-content', '')}-tab`
+                : `${contentId}-tab`;
+
+            const tabTrigger = document.getElementById(tabId);
+            if (!tabTrigger) {
+                return;
+            }
+
+            window.bootstrap.Tab.getOrCreateInstance(tabTrigger).show();
+        }
         async function persistChatRecord(payload) {
             await persistToExpress('/chats', payload);
         }
@@ -1894,7 +2242,9 @@
 
                 state.premiumAudioUrl = URL.createObjectURL(audioBlob);
                 state.premiumAudio.src = state.premiumAudioUrl;
-                await state.premiumAudio.play();
+                await state.premiumAudio.play().catch(() => {
+                    throw new Error('Premium audio playback was blocked by the browser.');
+                });
                 elements.voiceStatus.textContent = `Playing premium AI voice (${selectedVoice}).`;
             } catch (error) {
                 elements.voiceStatus.textContent = `${error.message} Falling back to browser voice.`;

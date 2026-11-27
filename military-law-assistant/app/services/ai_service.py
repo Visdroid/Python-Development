@@ -61,6 +61,9 @@ LANGUAGE_CONFIG: Dict[str, Dict[str, object]] = {
 SUPPORTED_LANGUAGE_NAMES = ", ".join(
     language['name'] for language in LANGUAGE_CONFIG.values()
 )
+RESPONSE_LANGUAGE = {'code': 'en', 'name': 'English'}
+MAX_PROMPT_CONTEXT_CHARS = 12000
+SAFE_COMPLETION_TOKENS = 1200
 
 class AIService:
     def __init__(self):
@@ -76,6 +79,7 @@ class AIService:
         self.tts_model = config.TTS_MODEL
         self.tts_voice = config.TTS_VOICE
         self.tts_response_format = config.TTS_RESPONSE_FORMAT
+        self.tts_fallback_voices = ['alloy', 'nova', 'shimmer', 'echo']
         self.military_keywords = [
             'military', 'defence', 'army', 'soldier', 'navy', 'air force',
             'officer', 'commanding', 'rank', 'court martial', 'disciplinary'
@@ -121,7 +125,7 @@ class AIService:
 
     def ask_question(self, question: str, context: str, language_code: Optional[str] = None) -> str:
         """Handle questions with military law focus and robust error handling"""
-        language = self._resolve_language(language_code, question)
+        language = self.get_response_language()
         if not self.client:
             logger.warning("No OpenAI API key configured - using fallback response")
             return self._fallback_response(question, language)
@@ -134,7 +138,7 @@ class AIService:
             if self._is_military_officer_question(question):
                 return self._handle_officer_question(question, context, language)
 
-            prompt = self._build_prompt(question, context, language)
+            prompt = self._build_prompt(question, self._prepare_context(context), language)
             
             try:
                 response = self.client.chat.completions.create(
@@ -143,7 +147,7 @@ class AIService:
                         {"role": "system", "content": self.system_prompt},
                         {"role": "user", "content": prompt}
                     ],
-                    max_tokens=self.max_tokens,
+                    max_tokens=self._safe_max_tokens(),
                     temperature=self.temperature,
                     timeout=30
                 )
@@ -161,6 +165,9 @@ class AIService:
             logger.error(f"Unexpected error: {str(e)}")
             return self._fallback_response(question, language)
 
+    def get_response_language(self) -> Dict[str, str]:
+        return RESPONSE_LANGUAGE.copy()
+
     def get_tts_voice_options(self) -> List[str]:
         return self.tts_voices.copy()
 
@@ -176,8 +183,14 @@ class AIService:
         if not self.client:
             raise RuntimeError("Premium AI voice is unavailable because OPENAI_API_KEY is not configured.")
 
-        language = self._resolve_language(language_code, text)
+        language = self.get_response_language()
         selected_voice = voice if voice in self.tts_voices else self.tts_voice
+
+        # Try requested voice first, then safe defaults known to be broadly available.
+        voice_attempts = []
+        for candidate in [selected_voice, self.tts_voice, *self.tts_fallback_voices]:
+            if candidate and candidate in self.tts_voices and candidate not in voice_attempts:
+                voice_attempts.append(candidate)
 
         temp_audio = None
         try:
@@ -185,16 +198,34 @@ class AIService:
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
                 temp_audio = Path(tmp_file.name)
 
-            with self.client.audio.speech.with_streaming_response.create(
-                model=self.tts_model,
-                voice=selected_voice,
-                input=text.strip(),
-                instructions=self._build_tts_instructions(language),
-                response_format=self.tts_response_format
-            ) as response:
-                response.stream_to_file(temp_audio)
+            last_voice_error = None
+            for voice_name in voice_attempts:
+                try:
+                    with self.client.audio.speech.with_streaming_response.create(
+                        model=self.tts_model,
+                        voice=voice_name,
+                        input=text.strip(),
+                        instructions=self._build_tts_instructions(language),
+                        response_format=self.tts_response_format
+                    ) as response:
+                        response.stream_to_file(temp_audio)
+                    return temp_audio.read_bytes()
+                except APIError as exc:
+                    error_text = str(exc).lower()
+                    # Some accounts/models reject specific voices; retry using safe alternatives.
+                    if 'voice' in error_text or 'unsupported' in error_text or 'invalid' in error_text:
+                        last_voice_error = exc
+                        logger.warning(f"Premium TTS voice '{voice_name}' unavailable, retrying with fallback voice")
+                        continue
+                    raise
 
-            return temp_audio.read_bytes()
+            if last_voice_error:
+                logger.error(f"Premium TTS voice selection failed across all fallbacks: {last_voice_error}")
+                raise RuntimeError(
+                    "Selected premium voice is unavailable right now. Please try another voice shortly."
+                ) from last_voice_error
+
+            raise RuntimeError("Premium AI voice generation failed.")
         except (APIError, APIConnectionError, RateLimitError) as exc:
             logger.error(f"Premium TTS API error: {exc}")
             raise RuntimeError("Premium AI voice is currently unavailable. Please try again shortly.") from exc
@@ -233,9 +264,9 @@ class AIService:
                 model=self.model,
                 messages=[
                     {"role": "system", "content": self.system_prompt},
-                    {"role": "user", "content": self._build_officer_prompt(question, context, language)}
+                    {"role": "user", "content": self._build_officer_prompt(question, self._prepare_context(context), language)}
                 ],
-                max_tokens=self.max_tokens,
+                max_tokens=self._safe_max_tokens(),
                 temperature=0.3,
                 timeout=20
             )
@@ -257,9 +288,9 @@ Answer Requirements:
 3. For military questions, reference Defence Act and Military Discipline Act
 4. Include recent precedents if available
 5. Provide step-by-step procedures where applicable
-6. Detect the language used by the user and answer fully in that same language
-7. Supported language preference includes these South African official languages: {SUPPORTED_LANGUAGE_NAMES}
-8. Keep Act names and section numbers legally precise even if the rest of the answer is translated"""
+6. You may interpret multilingual user queries, but explain the answer entirely in clear English
+7. Keep Act names and section numbers legally precise
+8. If the user asked in another South African language, keep the explanation in English while still addressing the legal issue raised"""
 
     def _build_officer_prompt(self, question: str, context: str, language: Dict[str, str]) -> str:
         """Construct specialized prompt for officer questions"""
@@ -278,7 +309,7 @@ Required Answer Format:
 3. Include 2023-2025 precedents
 4. Step-by-step procedures
 5. Special considerations for senior officers
-6. Answer entirely in {language['name']} because that is the user's language
+6. Answer entirely in English even if the user asked the question in another language
 7. Keep legal citations, section numbers, and Act names precise"""
 
     def _build_tts_instructions(self, language: Dict[str, str]) -> str:
@@ -294,6 +325,15 @@ Required Answer Format:
         if self._is_military_officer_question(question):
             answer = self._enhance_officer_answer(answer, question, language)
         return answer.replace("Section", "\nSection").strip()
+
+    def _prepare_context(self, context: str) -> str:
+        normalized = (context or "").strip()
+        if len(normalized) <= MAX_PROMPT_CONTEXT_CHARS:
+            return normalized
+        return normalized[:MAX_PROMPT_CONTEXT_CHARS] + "\n\n[Context truncated to fit model limits.]"
+
+    def _safe_max_tokens(self) -> int:
+        return min(self.max_tokens, SAFE_COMPLETION_TOKENS)
 
     def _enhance_officer_answer(self, answer: str, question: str, language: Dict[str, str]) -> str:
         """Add military-specific information to answer"""
@@ -336,7 +376,7 @@ Required Answer Format:
         return self._fallback_response(question, language)
 
     def _localize(self, message_key: str, language: Dict[str, str]) -> str:
-        code = language['code']
+        code = self.get_response_language()['code']
         translations = {
             'system_unavailable': {
                 'en': 'System temporarily unavailable. Please try again later.',

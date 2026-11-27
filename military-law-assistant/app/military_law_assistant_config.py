@@ -26,7 +26,7 @@ class Config:
     
     @property
     def AI_MODEL(self):
-        return os.getenv('AI_MODEL', 'gpt-4-turbo')
+        return os.getenv('AI_MODEL', 'gpt-4o-mini')
     
     @property
     def MAX_TOKENS(self):
@@ -49,7 +49,7 @@ class Config:
 
     @property
     def TTS_VOICE(self):
-        return os.getenv('TTS_VOICE', 'marin')
+        return os.getenv('TTS_VOICE', 'alloy')
 
     @property
     def TTS_RESPONSE_FORMAT(self):

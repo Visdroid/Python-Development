@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} | External Viewer</title>
+    <style>
+        :root {
+            --primary: #0b0d94;
+            --bg: #eef2f7;
+            --panel: #ffffff;
+            --border: #d8dee9;
+            --text: #1f2937;
+            --muted: #667085;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, Segoe UI, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .shell {
+            min-height: 100vh;
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+        }
+
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+            flex-wrap: wrap;
+        }
+
+        .title {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .action-link,
+        .action-button {
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 999px;
+            padding: 0.55rem 0.95rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .notice {
+            padding: 0.85rem 1.25rem;
+            background: #fff8e1;
+            color: #8a6116;
+            border-bottom: 1px solid #f5deb3;
+            font-size: 0.92rem;
+        }
+
+        .frame-wrap {
+            padding: 1rem;
+            height: calc(100vh - 132px);
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (max-width: 768px) {
+            .frame-wrap {
+                height: calc(100vh - 190px);
+                padding: 0.75rem;
+            }
+
+            .actions {
+                width: 100%;
+            }
+
+            .action-link,
+            .action-button {
+                flex: 1 1 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="toolbar">
+            <div>
+                <div class="title">{{ title }}</div>
+                <div style="font-size:0.85rem; opacity:0.9;">External archive opened inside the app</div>
+            </div>
+            <div class="actions">
+                <button class="action-button" type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='/law'; }">Go Back</button>
+                <a class="action-link" href="/law">Assistant</a>
+                <a class="action-link" href="/">Home</a>
+                <a class="action-link" href="{{ target_url }}" target="_blank" rel="noopener noreferrer">Open Raw Site</a>
+            </div>
+        </div>
+        <div class="notice">
+            If the external site blocks embedded viewing, use <strong>Open Raw Site</strong>. The Back, Assistant, and Home buttons will remain available here.
+        </div>
+        <div class="frame-wrap">
+            <iframe src="{{ target_url }}" title="{{ title }}"></iframe>
+        </div>
+    </div>
+</body>
+</html>

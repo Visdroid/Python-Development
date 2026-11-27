@@ -159,6 +159,16 @@ def init_routes(app):
     def home():
         return render_template('home.html')
 
+    @app.route('/health')
+    def health():
+        return jsonify({
+            'status': 'ok',
+            'service': 'military-law-assistant-flask',
+            'openai_configured': bool(current_app.config.get('OPENAI_API_KEY')),
+            'express_api_base_url': current_app.config.get('EXPRESS_API_BASE_URL') or '',
+            'documents_loaded': len(getattr(current_app.pdf_service, 'available_resources', []))
+        })
+
     @app.route('/law')
     def law():
         return render_template(
@@ -202,6 +212,21 @@ def init_routes(app):
             'pdf_viewer.html',
             pdf_url=build_document_file_url(safe_name),
             title=safe_name.replace('_', ' ').replace('.pdf', '').title()
+        )
+
+
+    @app.route('/external-viewer')
+    def external_viewer():
+        target_url = request.args.get('url', '').strip()
+        title = request.args.get('title', 'External resource').strip() or 'External resource'
+
+        if not target_url or not re.match(r'^https?://', target_url, flags=re.IGNORECASE):
+            abort(404)
+
+        return render_template(
+            'external_viewer.html',
+            target_url=target_url,
+            title=title
         )
 
     @app.route('/speak', methods=['POST'])
@@ -264,7 +289,7 @@ def init_routes(app):
             return jsonify({'error': 'Empty question'}), 400
 
         selected_category = normalize_selected_category(request.form.get('selected_category'))
-        language = current_app.ai_service.detect_language(question)
+        language = current_app.ai_service.get_response_language()
         categories = determine_categories(question, selected_category)
         context = current_app.pdf_service.extract_text(categories)
         
@@ -302,11 +327,14 @@ def init_routes(app):
         selected_category = normalize_selected_category(request.form.get('selected_category'))
         temp_path = None
         try:
-            temp_path = Path(tempfile.mktemp(suffix='.webm'))
+            original_suffix = Path(audio_file.filename).suffix.lower()
+            if not original_suffix or len(original_suffix) > 5:
+                original_suffix = '.webm'
+            temp_path = Path(tempfile.mktemp(suffix=original_suffix))
             audio_file.save(temp_path)
             
             if question := current_app.audio_service.process_audio(temp_path):
-                language = current_app.ai_service.detect_language(question)
+                language = current_app.ai_service.get_response_language()
                 categories = determine_categories(question, selected_category)
                 context = current_app.pdf_service.extract_text(categories)
                 answer = current_app.ai_service.ask_question(question, context, language['code'])
@@ -320,7 +348,7 @@ def init_routes(app):
                     'language': language,
                     'visuals': build_visual_payload(question, answer, categories, references, selected_category)
                 })
-            return jsonify({'error': 'Audio processing failed'}), 400
+            return jsonify({'error': 'Audio processing failed. Try speaking a little louder or use a different recording app/browser.'}), 400
         finally:
             if temp_path and temp_path.exists():
                 try:
@@ -494,7 +522,7 @@ def init_routes(app):
 
             payload.append({
                 'label': reference,
-                'document_url': build_document_url(linked_resource['path']) if linked_resource else None,
+                'document_url': build_document_url(Path(linked_resource['path']).name) if linked_resource else None,
                 'source_url': linked_resource['url'] if linked_resource else None
             })
 
@@ -669,8 +697,8 @@ def init_routes(app):
                 {
                     'name': resource['name'],
                     'category': resource['category'],
-                    'document_url': build_document_url(resource['path']),
-                    'raw_document_url': build_document_file_url(resource['path']),
+                    'document_url': build_document_url(Path(resource['path']).name),
+                    'raw_document_url': build_document_file_url(Path(resource['path']).name),
                     'source_url': resource['url'],
                     'status': 'Available'
                 }

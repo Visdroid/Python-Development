@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: military-law-assistant-web
+    runtime: python
+    rootDir: military-law-assistant
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: EXPRESS_API_BASE_URL
+        sync: false
+      - key: FLASK_DEBUG
+        value: "false"
+
+  - type: web
+    name: military-law-assistant-api
+    runtime: node
+    rootDir: military-law-assistant/express-mvc
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
